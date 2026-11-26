@@ -143,7 +143,7 @@ Match on a summary of `ANA RC {version} validation` or `ANA {version} validation
 
 Invoke the **`create-ana-rc-validation-ticket`** skill with `navapp_version = {version}`.
 
-Do not re-implement any of it. That skill owns NavSDK version resolution, previous-version derivation, the fixes table, the Epic fields, the sanity checklist comment and its own Slack notification — and it has its own duplicate guard.
+Do not re-implement any of it. That skill owns NavSDK version resolution, previous-version derivation, the fixes table, the Epic fields, the sanity checklist comment, the fixes analysis comment and its own Slack notification — and it has its own duplicate guard.
 
 **Patch releases (`X.Y.Z` with `Z > 0`, e.g. `0.11.1`) need the previous version passed in.** They have no RC tags of their own, so the Epic skill's final-release lookup ("last `X.Y.Z-rcNN` tag") finds nothing. Use `prev_navapp_version = X.Y.(Z-1)` (e.g. `0.11.1` → `0.11.0`, `0.10.3` → `0.10.2`). This is what was confirmed by hand on 2026-10-06. Check that the tag exists before using it. If it doesn't, stop for this version and report it, because an unattended run cannot ask. Take `prev_navsdk_version` from `gosdk-libs.versions.toml` at that previous tag. Build the fixes table from the `fix(NAV-…)` commits in the `{prev}...{version}` diff, as the final-release path does. A ticket that carries the fixVersion but has no commit in the diff (e.g. NAV-209472 on 0.10.3) is left out of the table. Mention it in the report.
 

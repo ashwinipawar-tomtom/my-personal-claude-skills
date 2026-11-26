@@ -354,6 +354,54 @@ This checklist is fixed and always the same regardless of `navapp_version`, `is_
 
 ---
 
+## Step 5b — Post the fixes analysis comment
+
+Right after the sanity checklist, post a second comment that analyses the NavApp fixes table from Step 3. The user asked for this on 2026-11-26. The model is the rc10 analysis comment ([NAV-213079, comment 13063821](https://tomtom.atlassian.net/browse/NAV-213079?focusedCommentId=13063821)).
+
+**Skip this step** when `is_first_rc = true` or the fixes table is empty (nothing to analyse).
+
+Base the analysis **only** on what the fixes table holds for each ticket: the summary, the "Use case to be tested" and the "Involved Components" cells (and the Comments cell for notes like "test-only" or "APAC"). Don't fetch anything extra and don't guess beyond them.
+
+Post it with `addOrEditJiraIssueComment` (`cloudId: tomtom.atlassian.net`, `issueIdOrKey: {epic_key}`, `contentFormat: markdown`) in this shape:
+
+```
+**Which areas have the most fixes (by Involved Components)**
+A fix can touch more than one area, so the counts overlap.
+
+1. **{Area}: {N}.** {NAV-X}, {NAV-Y}, …
+2. …
+
+{One or two sentences: the largest area(s), and where regression focus should go.}
+
+**Drive test needed?**
+
+{One or two sentences: whether a full drive test is needed, based only on the summary, use case and involved components.}
+
+**Needs a real drive: {NAV-X} ({short name}, backport {NAV-Y}).**
+* {why: the behavior depends on real-world conditions, e.g. live traffic, real GPS, real road events}
+* …
+
+**Simulated or replayed route is enough:**
+* **{NAV-X} ({short name}):** {why a simulated drive or active guidance on the desk covers it}
+* …
+
+**Desk test only:** the remaining {N}. {Short grouping, e.g. geopolitical views, search results, feature settings and maturity labels, plus the test-only NAV-Z.}
+```
+
+How to fill it in:
+
+- **Areas:** group each fix's Involved Components into a few plain-language areas, e.g. Navigation component, Feature settings / config / developer settings, Search, Voice (Cerence adapter, voice domain), Map display, Core / services core. A fix counts once in every area it touches. List the areas from most to fewest fixes, each with its ticket keys (the original ticket, not the backport). Mark test-only fixes as `(tests only)`.
+- **Drive test:** put each fix in exactly one of three groups.
+  - **Needs a real drive:** the behavior depends on things a simulator can't produce, such as live traffic, real GPS, or real road events. If there are none, write `**Needs a real drive:** none.`
+  - **Simulated or replayed route is enough:** needs active guidance, movement along a route, reaching a stop or a long route, but a simulated drive or route replay on the desk covers it.
+  - **Desk test only:** everything else, including test-only fixes and fixes with no behavior change.
+- Omit a group's heading if it would be empty, except the "Needs a real drive" line, which always appears.
+- Keep each reason to one short sentence. Plain, factual wording.
+
+Post it directly, with no confirmation step, like the sanity checklist.
+
+---
+
 ## Step 6 — Post Slack notification
 
 Use `slack_send_message` to post to channel `C0AJ015923D` with the following message:
@@ -380,3 +428,4 @@ Where `{epic_url}` is the URL of the Jira Epic created in Step 5.
 - The `Parent` field is always `NAV-202198` — always set this on every Epic created by this skill.
 - If `navsdk_version` is a final release (no `-rcXX` suffix), `prev_navsdk_version` must be resolved by finding the last RC of that release series (see Step 1c). Never ask the user for it unless the GOSDK JQL search returns no results.
 - The sanity checklist (Step 5a) is a fixed comment posted on every Epic right after creation — never in the Epic description, and never customized per version.
+- The fixes analysis (Step 5b) is a separate comment posted after the sanity checklist, never in the Epic description. Skip it for a first RC or an empty fixes table.
