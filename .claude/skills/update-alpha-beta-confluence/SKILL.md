@@ -124,9 +124,11 @@ Count every row of the feature table **after** this run's changes, putting each 
 |---|---|
 | Tested ✅ | Status cell contains `✅` |
 | In progress (⏳ / Pending) | Status cell contains `⏳` or `Pending` |
-| Not applicable (N/A, UX Lib, generic) | Comments starts with `N/A`, `Generic change`, `UX related`, `Already covered`, `This is just related` or `No testcase added since` (case-insensitive) |
-| To be tested | Test case, Comments and Status are all blank |
+| Not applicable (N/A, UX Lib, generic) | Comments starts with `N/A`, `Generic change`, `UX related`, `Already covered`, `This is just related` or `No testcase added since` (case-insensitive), **or** Test case, Comments and Status are all blank and Product contains `UX Library` |
+| To be tested | Test case, Comments and Status are all blank, and Product does not contain `UX Library` |
 | Status not set (notes, no ✅) | anything else |
+
+UX Library features need no testing, so a blank UX Library row counts as Not applicable, never as To be tested. This includes mixed products such as `Automotive UI on NavSDK, UX Library`. The user asked for this on 2026-11-25. Once someone fills in Test case, Comments or Status on such a row, the earlier rules decide as usual.
 
 Count each status for **All** rows, for rows with APAC = `Yes`, and for rows with ROW = `Yes`. Then add a Total for each.
 
@@ -136,7 +138,7 @@ The layout is fixed: statuses are the **columns**, and All / APAC / ROW are the 
 <h3>Testing summary</h3><table><thead><tr><th><p><strong></strong></p></th><th><p><strong>To be tested</strong></p></th><th><p><strong>In progress (⏳ / Pending)</strong></p></th><th><p><strong>Status not set (notes, no ✅)</strong></p></th><th><p><strong>Tested ✅</strong></p></th><th><p><strong>Not applicable (N/A, UX Lib, generic)</strong></p></th><th><p><strong>Total</strong></p></th></tr></thead><tbody>
 <tr><td><p><strong>All</strong></p></td><td><p><strong>{todo}</strong></p></td><td><p>{inprog}</p></td><td><p>{nostatus}</p></td><td><p>{tested}</p></td><td><p>{na}</p></td><td><p><strong>{total}</strong></p></td></tr>
 <!-- same row for APAC, then ROW -->
-</tbody></table><p><em>Counted from the table below on </em><time datetime="{YYYY-MM-DD}">{Month D, YYYY}</time><em>. "To be tested" = Test case, Comments and Status all blank.</em></p>
+</tbody></table><p><em>Counted from the table below on </em><time datetime="{YYYY-MM-DD}">{Month D, YYYY}</time><em>. "To be tested" = Test case, Comments and Status all blank, and Product is not UX Library.</em></p>
 ```
 
 Swap out the existing summary heading, table and note for the new ones, keeping their position at the top. If there is no summary yet, insert one before the first node of the body. Change nothing else above the feature table.
