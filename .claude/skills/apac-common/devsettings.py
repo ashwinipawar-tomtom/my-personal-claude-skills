@@ -137,16 +137,24 @@ def cmd_toggle(term, label, want):
     if not r:
         print(f"NOT FOUND: row '{label}' after filtering '{term}'")
         return 1
-    sw = [n for n in nodes if n["checkable"] and abs(n["y"] - r["y"]) < 90]
+    def nearest_switch(ns, row_node):
+        sws = sorted((n for n in ns if n["checkable"] and n["x"] > 1800), key=lambda n: abs(n["y"] - row_node["y"]))
+        return sws[0] if sws and abs(sws[0]["y"] - row_node["y"]) < 90 else None
+
+    sw = nearest_switch(nodes, r)
     if not sw:
         print(f"NOT FOUND: switch next to '{r['text']}'")
         return 1
-    on = sw[0]["checked"]
-    if on != (want == "on"):
-        tap(sw[0]["x"], sw[0]["y"])
-        sw2 = [n for n in dump() if n["checkable"] and abs(n["y"] - r["y"]) < 90]
-        on = sw2[0]["checked"] if sw2 else on
-    print(f"'{r['text']}' is {'on' if on else 'off'}" + ("" if on == (want == "on") else "  <-- NOT CHANGED"))
+    if sw["checked"] != (want == "on"):
+        tap(sw["x"], sw["y"], wait=1.0)
+    # Read it back from a fresh filter. On 2026-12-01 a reading without this said "on"
+    # while the switch was off.
+    filter_for(term)
+    nodes = dump()
+    r = row(nodes, label)
+    sw = nearest_switch(nodes, r) if r else None
+    on = bool(sw and sw["checked"])
+    print(f"'{label}' is {'on' if on else 'off'} (read back from screen)" + ("" if on == (want == "on") else "  <-- NOT CHANGED"))
     return 0 if on == (want == "on") else 1
 
 
@@ -167,6 +175,18 @@ def cmd_choice(term, label, option):
     tap(r["x"], r["y"], wait=1.2)
     nodes = dump()
     opt = [n for n in find(nodes, option) if n["text"] and n["y"] != r["y"]]
+    # Long lists (e.g. Geopolitical View Mode) need scrolling inside the dialog.
+    for _ in range(15):
+        if opt:
+            break
+        items = [n for n in nodes if n["text"] and "(" in n["text"] and n["y"] > 300]
+        if len(items) < 3:
+            break
+        cx, top, bot = items[0]["x"], min(i["y"] for i in items), max(i["y"] for i in items)
+        adb("shell", "input", "swipe", str(cx), str(bot), str(cx), str(top), "500")
+        time.sleep(0.8)
+        nodes = dump()
+        opt = [n for n in find(nodes, option) if n["text"] and n["y"] != r["y"]]
     if not opt:
         print(f"NOT FOUND: option '{option}'. Options on screen: " + "; ".join(n["text"] for n in nodes if n["text"])[:600])
         back()

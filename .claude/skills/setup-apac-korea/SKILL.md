@@ -1,16 +1,23 @@
 ---
 name: setup-apac-korea
-description: One-click setup of the connected tablet for Korea (APAC) testing on the ANA reference app. Asks for the ANA version, the Korea onboard map, the keystore and the embedded style one at a time, then installs the app, sets the Developer settings (online first, Use Orbis Korea URL, then Embedded map style), pushes map/keystore/style (checking every map file) and the Korea overrides.json (traffic flow, optional search key), restarts the app, puts the car in Seoul, verifies from logcat and checks the installed map version under Settings > Map > Offline maps. Use when the user says "set up Korea", "prepare the tablet for Korea / APAC KR testing", or /setup-apac-korea.
+description: Quick setup of the connected tablet for Korea (APAC) testing on the ANA reference app. Asks only for the ANA version and the Korea embedded style, installs the local APK, pushes the style, sets the four Developer settings (online first, Embedded map style, Use Orbis Korea URL on, Geopolitical View Mode KOR) and reads each back, checks the network, restarts, puts the car in Seoul and checks the log. No onboard map, keystore or overrides.json. Use when the user says "set up Korea", "prepare the tablet for Korea / APAC KR testing", or /setup-apac-korea.
 ---
 
 # setup-apac-korea
 
-Prepares the tablet for Korea testing in the ANA reference app (`com.tomtom.automotive.navigation.reference`). This used to be Joy Salem's APAC setup. The steps come from these pages, which stay the source of truth. If a step here disagrees with them, follow the page and update this skill.
+Quick Korea setup for the ANA reference app (`com.tomtom.automotive.navigation.reference`). The steps follow the user's own Korea checklist (2026-12-01), which replaced the longer onboard-map flow from Confluence:
 
-- Hub: [Japan & Korea (APAC) Testing in ANA – Reference Hub](https://tomtom.atlassian.net/wiki/spaces/ANA/pages/2768175166)
-- Map, keystore and overrides: [How to install onboard Japan/Korea map on AUI](https://tomtom.atlassian.net/wiki/spaces/NK1/pages/202055574) (Korea section)
-- Style: [How to use the Korea embedded map style](https://tomtom.atlassian.net/wiki/spaces/ANA/pages/764969342)
-- Test set: [NAV-167056](https://tomtom.atlassian.net/browse/NAV-167056) ([APAC] ANA Mainline Validation Test Set)
+```
+Pushed map style 11.7.0-1 orbis-preview-pmd-korea-11.7.0-1.zip
+Developer settings > NavSDK configuration mode > online_first + network connectivity on
+Developer settings > Map style > Embedded map style (Korea)
+Developer settings > Use Orbis Korea URL > Enabled
+Developer settings > Geopolitical View Mode > KOR
+```
+
+That's all. Korea runs **online first on the Orbis Korea online map**, so there's **no onboard map, no keystore and no overrides.json**. Don't push any of them unless the user asks for an onboard Korea map (see the end of this file).
+
+Background pages: [APAC Reference Hub](https://tomtom.atlassian.net/wiki/spaces/ANA/pages/2768175166), [Korea embedded map style](https://tomtom.atlassian.net/wiki/spaces/ANA/pages/764969342), test set [NAV-167056](https://tomtom.atlassian.net/browse/NAV-167056).
 
 ## Constants
 
@@ -20,150 +27,122 @@ Prepares the tablet for Korea testing in the ANA reference app (`com.tomtom.auto
 | Helpers | `/Users/ashwini.pawar/myproject/.claude/skills/apac-common/apac_setup.py` and `devsettings.py` |
 | Work folder | session scratchpad, subfolder `apac/` (never `/tmp`) |
 | Test location | Seoul `37.5576, 127.0794` |
-| Free storage needed | about 7 GB, plus the map size again while copying |
 
-Run every helper as `python3 -I <helper> ...` with the scratchpad `apac/` folder as the working directory. Show the user a one-line result after every step.
+Run the helpers as `python3 -I <helper> ...` from the scratchpad `apac/` folder. It's an interactive session: say what you'll do before each step and give a one-line result after it.
 
-Korea maps (NDS portal; the user downloads and gives the local path):
+## Ask only two things, one at a time (AskUserQuestion)
 
-| Project | Map | Keystore |
+| # | Ask for | Candidates to offer |
 |---|---|---|
-| JLR (default) | [49233](https://nds.tomtomgroup.com/detail_map/49233) (onboard Orbis) | `NK_BUA_1.NKS` |
-| Caruso2 | [47970](https://nds.tomtomgroup.com/detail_map/47970) | ask in [#navapp-apac-external](https://tomtomslack.slack.com/archives/C05GE62KK2N) |
-| JLRR2 | Orbis online map, no onboard map | none: skip questions 2 and 3 |
+| 1 | ANA version | Local APKs: `ls -t ~/Downloads/app-gosdk-*.apk ~/Downloads/APKs/app-gosdk-*.apk`. Default: the newest RC, or the version already installed. |
+| 2 | Korea embedded style zip or folder | `ls -t ~/Documents/APAC ~/Documents/embedded ~/Downloads 2>/dev/null \| grep -i korea`. Default: `~/Documents/APAC/orbis-preview-pmd-korea-11.7.0-1.zip` (the user's choice on 2026-12-01). Offer "Already on the tablet, skip". |
 
-## Ask for inputs one at a time
-
-Ask with **AskUserQuestion**, in this order, offering the local candidates you find (`ls -t ~/Downloads | grep -i -E "\.NKS$|korea|kor|nds|47970|49233|embedded|style" | head -20`):
-
-| # | Ask for | Notes |
-|---|---|---|
-| 1 | ANA version | Default: the version already installed. |
-| 2 | Korea map: folder or zip with `DATA/ROOT.NDS` | Offer "Already on the tablet, skip" and "JLRR2 online only, no map". |
-| 3 | Keystore file (`.NKS`) | `NK_BUA_1.NKS` for JLR. Offer "Skip". |
-| 4 | Embedded style zip or folder (`11.8.2-korea-embedded-style-*` from the [APAC Style Tracker](https://tomtom.atlassian.net/wiki/spaces/NAV/pages/745182752/APAC+Style+Tracker)) | Offer "Skip". |
-| 5 | Korea online search key? | Only if online search fails at verification (page step 10). Ask for a **local file** that holds the key and never paste the key into chat. The key comes from #navapp-apac-external. |
+Don't ask about a map, a keystore, overrides or Cerence.
 
 ## Steps
 
-### 1. Check the tablet
+### 1. Check the tablet (a few seconds)
 
 ```bash
 python3 -I .../apac_setup.py check --country kr
+adb -s R52Y206FKSE shell "ping -c 1 -W 3 kr-api.tomtom.com >/dev/null && echo ONLINE || echo OFFLINE"
 ```
+
+- Stop if there's no device.
+- If the ping says **OFFLINE**, tell the user to turn on Wi-Fi or mobile data. Korea needs network connectivity (online first).
+- Note any `overrides.json` that `check` lists. A leftover from an older setup can point the app at an onboard map. Tell the user, and remove it only when they say so.
 
 ### 2. Install the version (question 1)
 
-Never download without asking. Install a local `~/Downloads/app-gosdk-{version}.apk` (or the one in `~/Downloads/APKs/`) with `adb install -r`, as in `setup-apac-japan` step 2. Only when there's no local APK, ask whether to run `apac_setup.py install --version {version}`.
-
-Run it as an interactive session: say what you'll do before each step and report after it.
-
-### 3. Developer settings, before the map
+**Never download.** Install the local APK. Skip this when that version is already installed:
 
 ```bash
-python3 -I .../devsettings.py choice "configuration mode" "NavSDK configuration mode" "online first"
-python3 -I .../devsettings.py toggle "Orbis Korea" "Use Orbis Korea URL" on
-python3 -I .../devsettings.py choice "style" "Map style" "Embedded"
+adb -s R52Y206FKSE install -r "{local apk}"
+# grant permissions, start the app once
 ```
 
-- Set exactly these three, and nothing else. Set the map style right after the mode, as for Japan. It takes effect at the restart in step 8. Skip it only when the user skips the style.
-- **Don't check or set** "Map renderer type" or "Map Marker Rendering Choice". Both are the default now; the user said to drop them on 2026-12-01.
-
-On `NOT FOUND`, run `devsettings.py read "<filter>"`, retry with the exact text, or tell the user what to set by hand (**Settings → Developer settings → …**). Never use broadcasts.
-
-### 4. Push the map (question 2)
-
-```bash
-python3 -I .../apac_setup.py push-map --path "{map path}"
-```
-
-- Run it in the background.
-- If `bundled` already holds a different APAC map (for example Japan), say so and get a yes first. Only one onboard map sits in `bundled` at a time.
-- Then always run `apac_setup.py verify-map --path "{map path}"` before the app starts, and don't go on until it prints `MAP OK`. A manual copy once lost a whole folder.
-- Never run two push steps at once. They share `/sdcard/Download/apac_stage`.
-
-### 5. Push the keystore (question 3)
-
-```bash
-python3 -I .../apac_setup.py push-keystore --path "{keystore}" --rename
-```
-
-### 6. Push the Korea overrides.json
-
-This step is always needed for Korea traffic flow (page steps 6–8). The helper merges the keys into any existing `overrides.json`, so it doesn't overwrite other settings:
-
-```bash
-python3 -I .../apac_setup.py korea-overrides
-```
-
-It writes `onboardMap.trafficFlowUriConfig` with the two `kr-api.tomtom.com` flow URLs. Online search uses the default URLs unless step 9 needs the override.
-
-### 7. Push the embedded style (question 4)
+### 3. Push the style (question 2)
 
 ```bash
 python3 -I .../apac_setup.py push-style --path "{style zip or folder}"
 ```
 
-### 8. Restart and place the car in Korea
+Then compare the file counts, local against `files/maps/styles` on the tablet. They must match (530 files for 11.7.0-1).
+
+### 4. Developer settings: four settings, each read back
+
+```bash
+python3 -I .../devsettings.py choice "configuration mode" "NavSDK configuration mode" "online first"
+python3 -I .../devsettings.py choice "style" "Map style" "Embedded"
+python3 -I .../devsettings.py toggle "Orbis Korea" "Use Orbis Korea URL" on
+python3 -I .../devsettings.py choice "Geopolitical" "Geopolitical View Mode" "(KOR)"
+```
+
+- `toggle` reads the switch back after tapping. Trust only a line that says `(read back from screen)`. On 2026-12-01 an older version wrongly said "on".
+- For Geopolitical View Mode, `choice` scrolls the long country list to **South Korea (KOR)**.
+- Then confirm each value with `devsettings.py read "<filter>"`:
+  - `online first`
+  - `Embedded map style`
+  - `toggle … checked=True`
+  - `South Korea (KOR)`
+- On `NOT FOUND`, tell the user exactly what to tap. Never use broadcasts.
+- Don't set anything else. Renderer and marker settings are the defaults.
+
+### 5. Restart and place the car in Seoul
 
 ```bash
 python3 -I .../apac_setup.py position --country kr
 python3 -I .../apac_setup.py restart
 ```
 
-One restart picks up the mode, the map, the keystore, the overrides and the style.
+### 6. Check the log
 
-### 9. Verify
+Read the app's log (`adb logcat -d --pid=<pid>`) and report:
 
-```bash
-python3 -I .../apac_setup.py verify --country kr
-```
+| Expect | Log line |
+|---|---|
+| online first | `OnlineFirstFeature … true`, `navigationDataMode=ONLINE_FIRST` |
+| Korea geopolitical view | `NavSdkInitializationEvent(… geopoliticalView=KOR …)` |
+| Orbis Korea online map | tile sources on `kr-api.tomtom.com/maps/orbis/map-display/...`, `/traffic/tile/flow/...`, `/traffic/tile/incidents/...` |
+| embedded style | `Local assets store path: …/files/maps/styles`, `settings.MapStyle:Embedded map style` |
+| no crash | no `FATAL EXCEPTION` |
 
-Report:
-- the NDS store line (map path and keystore);
-- `Installed map regions` with Korea regions;
-- no `Unable to create NDS store` and no `FATAL EXCEPTION`;
-- `NavSdk Hybrid Map Mode: OnlineFirst`.
+### 7. Hand over: manual checks in Seoul
 
-Then check the installed map version in the app, under **Settings → Map → Offline maps**:
-
-```bash
-python3 -I .../devsettings.py map-version {map number, e.g. 49233}
-```
-
-It should print `MAP VERSION OK`. A mismatch or `NOT FOUND` means the new map didn't load.
-
-If **online search fails** (no results, or search errors in the log), ask question 5 and run:
-
-```bash
-python3 -I .../apac_setup.py korea-overrides --search-key-file "{key file}"
-python3 -I .../apac_setup.py restart
-```
-
-Manual checks from the Korea style page, at Seoul 37.5576, 127.0794:
-- subway polygons and subway exits show after zooming in;
-- traffic flow shows on the map.
-
-The subway exit information is known to be wrong: [IM-60481](https://tomtom.atlassian.net/browse/IM-60481). Don't file it again.
-
-### 10. Optional: Cerence TTS
-
-Same as step 9 of `setup-apac-japan`.
+- Map tiles and labels for Seoul load (needs network).
+- **Traffic:** turn on Traffic in the map options if it's off (`ShowTrafficFlowOnMap = false` in the log), then check that flow shows.
+- Zoom in: subway polygons and subway exits show. The wrong subway exit info is known: [IM-60481](https://tomtom.atlassian.net/browse/IM-60481). Don't file it again.
+- Search for a Korean POI. Names and borders follow the KOR view.
 
 ## Output
 
 Tell the user:
-- the version installed;
-- the map, keystore and style pushed (or skipped);
-- the `overrides.json` keys, with the API key masked;
-- the Developer settings that were set, and any to set by hand;
-- the verify lines;
+- the version;
+- the style pushed (file count);
+- the four settings with the values read back;
+- online or offline;
+- the log lines from step 6;
 - the manual checks.
+
+## Onboard Korea map: only when the user asks
+
+The quick flow above uses no onboard map. If the user explicitly wants one (e.g. JLR map 49233 with `NK_BUA_1.NKS`):
+
+```bash
+python3 -I .../apac_setup.py push-map --path "{map}"
+python3 -I .../apac_setup.py verify-map --path "{map}"
+python3 -I .../apac_setup.py push-keystore --path "{keystore}" --rename
+python3 -I .../apac_setup.py korea-overrides
+python3 -I .../devsettings.py map-version {map number}
+```
+
+- `verify-map` must print `MAP OK`.
+- `korea-overrides` writes the Korea traffic flow URLs and always sets `mapPath {external}/maps/bundled/`. Without `mapPath`, an `onboardMap` block makes the app look in `files/maps/` and fail (`ROOT.NDS does not exists`).
+- Never run two pushes at once.
 
 ## Constraints
 
-- Ask the inputs one at a time, in the order above. Never invent paths.
-- Never use Developer settings broadcasts.
-- Merge into `overrides.json`, never replace it wholesale. Never print or store the search API key.
-- Before replacing a map that is already on the tablet, say which map is there and get a yes.
+- Ask only the version and the style. Never invent paths. Never download the APK.
+- Never use Developer settings broadcasts. Read every setting back from the screen.
+- No map, keystore or overrides.json in the quick flow.
 - Don't uninstall the app.

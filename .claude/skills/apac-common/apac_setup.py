@@ -306,7 +306,12 @@ def cmd_push_style(a):
 
 def cmd_korea_overrides(a):
     data = read_overrides()
-    data.setdefault("onboardMap", {})["trafficFlowUriConfig"] = KOREA_TRAFFIC
+    om = data.setdefault("onboardMap", {})
+    om["trafficFlowUriConfig"] = KOREA_TRAFFIC
+    # An onboardMap block without mapPath makes the app look for ROOT.NDS in files/maps/
+    # instead of files/maps/bundled/ ("CRootDB ... ROOT.NDS does not exists"), seen 2026-12-01.
+    om.setdefault("mapPath", "{external}/maps/bundled/")
+    om.setdefault("mapKeystorePath", "{external}/keystores/NK_AUTO_DEV.NKS")
     if a.search_key_file:
         with open(os.path.expanduser(a.search_key_file)) as f:
             key = f.read().strip()
