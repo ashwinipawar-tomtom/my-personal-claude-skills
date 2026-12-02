@@ -94,6 +94,7 @@ The new message also carries **`*NavSDK:* {navsdk_version}`** inline. Use it as 
 | `X.Y.Z-rcNN` | `0.12.0-rc06` | ✅ Process |
 | `X.Y.Z` | `0.11.0`, `0.9.5` | ✅ Process |
 | contains `-dev` | `0.13.0-dev177.59b4ab17` | ❌ Skip — mainline dev builds belong to the **Mainline Validation** tables, which this skill never touches. Report as skipped. |
+| exactly `0.12.1` | `0.12.1` | ✅ Process, but **Epic only**: skip Step 5 (no child Test Executions) and report `children skipped (user request)`. The Confluence rows are added as normal, with no child ticket macros. The user asked for this on 2026-12-02: "Create only the Epic ticket, do not create the child items". |
 
 Deduplicate, keep **chronological order (oldest first)** so versions are processed in release order.
 
