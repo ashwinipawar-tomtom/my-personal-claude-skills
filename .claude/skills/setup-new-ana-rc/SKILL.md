@@ -94,7 +94,7 @@ The new message also carries **`*NavSDK:* {navsdk_version}`** inline. Use it as 
 | `X.Y.Z-rcNN` | `0.12.0-rc06` | ✅ Process |
 | `X.Y.Z` | `0.11.0`, `0.9.5` | ✅ Process |
 | contains `-dev` | `0.13.0-dev177.59b4ab17` | ❌ Skip — mainline dev builds belong to the **Mainline Validation** tables, which this skill never touches. Report as skipped. |
-| exactly `0.12.1` | `0.12.1` | ✅ Process, but **Epic only**: skip Step 5 (no child Test Executions) and report `children skipped (user request)`. The Confluence rows are added as normal, with no child ticket macros. The user asked for this on 2026-12-02: "Create only the Epic ticket, do not create the child items". |
+| release line `0.12` or `0.13` (any `0.12.*` / `0.13.*`, RC, final or patch) | `0.12.1`, `0.13.0-rc12`, `0.13.1` | ✅ Process, but **no Jira tickets**: skip Steps 3–5 (no Epic, no Target end, no child Test Executions) and report `tickets skipped (0.12/0.13 line, user request)`. The Confluence rows are still added as normal (build time, owner mentions, no ticket macros). Create the tickets only when the user explicitly asks for that version in the conversation; a scheduled run never does. The user asked for this on 2026-12-04: "for 0.12 and 0.13 releases Do not create ANA tickets, only when i specifically ask you can create". It replaces the 2026-12-02 "Epic only" rule for 0.12.1. |
 
 Deduplicate, keep **chronological order (oldest first)** so versions are processed in release order.
 
@@ -551,6 +551,7 @@ The user asked for this on 2026-10-26: when a round's issues are added on ANA Ve
 ⚠  No planned line: {version} ({reason: no Target end / edit rejected / no build time})
 ⚠  No section for release line {release_line} — nothing written for {version}
 🚫 Skipped (mainline dev build): {version}, ...
+🎫 No tickets created (0.12/0.13 line, user request), Confluence row only: {version}, ...
 🕒 Outside the {window_hours}h window — NOT processed: {version} (released {date}), ...
 ℹ  Ignored "ANA Public release" notifications: {version}, ...
 ❌ Failed for {version}: {what failed and at which step}
@@ -587,6 +588,7 @@ Because this skill creates Jira issues and edits a shared Confluence page, a sch
 - **Never match the `SdkVer Release (UXL)` twin** — same version, ~4 s earlier — nor a `:x:` failed run, a `go-sdk-android` release, or a `Promote to Public …` run.
 - Do not blanket-ignore `:white_check_mark:` pipeline messages; the notification this skill needs is one.
 - Skip any version containing `-dev`.
+- **No Jira tickets for the 0.12 and 0.13 release lines** (Step 2b): no Epic and no children, unless the user explicitly asks for that version. A scheduled run never creates them.
 - **Never create a Drive test work item** (Step 5b) — it is a shared, multi-RC task owned by the Drive Test team.
 - **No child work items for an rc01** (Step 5-pre) — rc01 is a full regression split into area tests planned by hand, not the desk/APAC sanity pair.
 - **No child work items while the previous RC's Epic is Open or Funnel** (Step 5-pre2): create the Epic only, and leave the previous Epic untouched.
